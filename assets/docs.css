@@ -1,0 +1,114 @@
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('fonts/manrope-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('fonts/manrope-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('fonts/cormorant-garamond-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('fonts/cormorant-garamond-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Cormorant SC';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/cormorant-sc-600-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Cormorant SC';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/cormorant-sc-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Marck Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/marck-script-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Marck Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/marck-script-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root {
+  /* Палітра: бордовий #6A1027 + теплий сірий PANTONE Warm Gray + білий */
+  --accent: #6A1027;       /* бордовий — головний колір */
+  --accent-dark: #4A0B1B;  /* темніший бордовий — при наведенні */
+  --tint: #F5F3F1;         /* фон секцій і карток — Warm Gray 1 C, 25% */
+  --line: #EAE6E1;         /* тонкі лінії — Warm Gray 1 C, 55% */
+  --line-2: #D7D2CB;       /* рамки карток — PANTONE Warm Gray 1 C */
+  --rose: #BFB8AF;         /* крапки, декор — PANTONE Warm Gray 3 C */
+  --text: #3D3935;         /* заголовки, текст — PANTONE Black 7 C */
+  --body: #5C534D;         /* основний текст — Warm Gray 11 C, темніше */
+  --muted: #6E6259;        /* підписи — PANTONE Warm Gray 11 C */
+
+  --f-sans: 'Manrope', system-ui, sans-serif;
+  --f-serif: 'Cormorant Garamond', Georgia, serif;
+  --f-sc: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif;
+  --f-script: 'Marck Script', 'Cormorant SC', cursive;
+}
+
+/* ==========================================================================
+   Сторінки документів: Публічна оферта, Політика конфіденційності, Повернення
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #fff; font-family: var(--f-sans); color: var(--text); line-height: 1.65; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); }
+a:hover { color: var(--accent-dark); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wrap { max-width: 820px; margin: 0 auto; padding: 0 24px; }
+.doc-top { background: #EFECE8; border-bottom: 1px solid var(--line); }
+.doc-top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; max-width: 1200px; }
+.doc-top img { display: block; height: 48px; width: auto; }
+.doc-back { font-size: 14px; font-weight: 600; text-decoration: none; }
+main { padding: 48px 0 64px; }
+h1 { margin: 0 0 8px; font-family: var(--f-sc); font-weight: 600; font-size: clamp(32px, 5vw, 44px); line-height: 1.1; color: var(--accent); }
+.doc-date { margin: 0 0 24px; font-size: 14px; color: var(--muted); }
+.doc-demo { margin: 0 0 32px; padding: 14px 16px; background: var(--tint); border-left: 4px solid var(--accent); border-radius: 8px; font-size: 14px; color: var(--body); }
+h2 { margin: 32px 0 10px; font-family: var(--f-sc); font-weight: 600; font-size: 24px; line-height: 1.2; color: var(--accent); }
+p, li { font-size: 16px; color: var(--body); }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 12px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+.fill { background: #FFF4D6; padding: 0 4px; border-radius: 4px; color: var(--text); }
+.doc-foot { background: var(--tint); border-top: 1px solid var(--line); padding: 28px 0; font-size: 14px; color: var(--muted); }
+.doc-foot ul { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.doc-foot li { margin: 0; font-size: 14px; }
+.doc-foot a { text-decoration: none; font-weight: 600; }
+@media (max-width: 480px) {
+  .doc-top img { height: 38px; }
+  main { padding: 32px 0 48px; }
+  h2 { font-size: 21px; }
+}
