@@ -34,7 +34,15 @@ try {
       $res.ContentLength64 = $bytes.Length
       $res.OutputStream.Write($bytes, 0, $bytes.Length)
     } else {
+      # Like GitHub Pages: show 404.html for missing pages
       $res.StatusCode = 404
+      $nf = Join-Path $root '404.html'
+      if (Test-Path $nf -PathType Leaf) {
+        $res.ContentType = $types['.html']
+        $bytes = [IO.File]::ReadAllBytes($nf)
+        $res.ContentLength64 = $bytes.Length
+        $res.OutputStream.Write($bytes, 0, $bytes.Length)
+      }
     }
     $res.Close()
     Write-Host "$($ctx.Request.HttpMethod) /$path $($res.StatusCode)"

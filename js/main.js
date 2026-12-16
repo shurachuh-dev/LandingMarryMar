@@ -2,6 +2,27 @@
 (function () {
   'use strict';
 
+  /* ---------- Куди надходять заявки: Google Таблиця ----------
+     Сюди вставте адресу веб-застосунку Google Apps Script (закінчується на /exec).
+     Як її отримати — README, розділ «Заявки в Google Таблицю».
+     Поки рядок порожній, форми працюють у демо-режимі й нікуди нічого не надсилають. */
+  var SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyQm_q41BId30spVGt1pkZkCdaOQ9emjkbzMJjRtwPlroIF73lzTB2H2kP6A7-WDd5I/exec';
+
+  // Надсилає заявку в таблицю. data.type: 'order' (замовлення) або 'subscribe' (підписка).
+  function sendToSheet(data) {
+    if (!SHEETS_URL) {
+      return new Promise(function (resolve) { setTimeout(resolve, 800); });
+    }
+    data.page = location.href;
+    // text/plain — «простий» запит без попередньої перевірки CORS, яку Google Apps Script не підтримує.
+    return fetch(SHEETS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data)
+    }).then(function (r) { return r.json(); })
+      .then(function (res) { if (!res || !res.ok) throw new Error('save failed'); });
+  }
+
   /* ---------- FAQ: відкритий лише один пункт ---------- */
   function initFaq() {
     var items = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
@@ -119,6 +140,7 @@
     var agreeErr = document.getElementById('co-agree-err');
     var totalOut = document.getElementById('co-total');
     var submit = document.getElementById('co-submit');
+    var sendErr = document.getElementById('co-send-err');
     var title = document.getElementById('co-title');
     // Сенсорний екран без миші (телефон, планшет).
     var touchScreen = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -177,6 +199,7 @@
       form.reset();
       form.hidden = false;
       success.hidden = true;
+      sendErr.hidden = true;
       showError(email, emailErr, false);
       showError(agree, agreeErr, false);
       submit.disabled = false;
@@ -268,13 +291,25 @@
       if (!okEmail) { email.focus(); return; }
       if (!okAgree) { agree.focus(); return; }
 
-      // Демо: імітуємо обробку платежу. Тут пізніше буде виклик платіжного сервісу.
+      // Заявка йде в Google Таблицю (див. SHEETS_URL угорі файлу).
+      // Тут пізніше буде виклик платіжного сервісу.
       var items = [current].concat(selectedExtras());
       var mail = email.value.trim();
+      var sum = items.reduce(function (s, it) { return s + it.price; }, 0);
+      var label = submit.textContent;
+      sendErr.hidden = true;
       submit.disabled = true;
       submit.textContent = 'Обробка оплати…';
 
-      setTimeout(function () {
+      sendToSheet({
+        type: 'order',
+        email: mail,
+        items: items.map(function (it) { return it.name; }).join(', '),
+        total: sum,
+        website: form.elements.website ? form.elements.website.value : ''
+      }).then(function () {
+        submit.disabled = false;
+        submit.textContent = label;
         var count = current.isPack ? null : items.length;
         var text = success.querySelector('.co-success-text');
         text.textContent = (count ? 'Ми надіслали ' + plural(count) : 'Ми надіслали ваш набір') + ' на ' + mail + ' (демо).';
@@ -289,7 +324,11 @@
         success.hidden = false;
         dlg.scrollTop = 0;
         success.querySelector('.co-title').focus();
-      }, 1200);
+      }).catch(function () {
+        submit.disabled = false;
+        submit.textContent = label;
+        sendErr.hidden = false;
+      });
     });
 
     document.querySelectorAll('[data-buy]').forEach(function (btn) {
@@ -297,46 +336,9 @@
     });
   }
 
-  /* ---------- Підписка на новинки (демо) ----------
-     ЗАРАЗ: email нікуди не надсилається, просто показуємо «Дякуємо, ви в списку».
-
-     ЯК ПІДКЛЮЧИТИ СПРАВЖНІЙ СЕРВІС — замініть функцію send() нижче:
-
-     1) Formspree (найпростіше, безкоштовний тариф):
-        - зареєструйтесь на formspree.io і створіть форму, отримаєте адресу виду
-          https://formspree.io/f/XXXXXXXX
-        - send = function (mail) {
-            return fetch('https://formspree.io/f/XXXXXXXX', {
-              method: 'POST',
-              headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: mail })
-            }).then(function (r) { if (!r.ok) throw new Error('send failed'); });
-          };
-        - листи з адресами приходитимуть вам на пошту, список видно в кабінеті Formspree.
-
-     2) Google Forms (відповіді в Google Таблиці):
-        - створіть форму з одним полем «Email», відкрийте її «попередній перегляд»,
-          у коді сторінки знайдіть адресу .../formResponse і назву поля entry.XXXXXXX
-        - send = function (mail) {
-            var data = new FormData();
-            data.append('entry.XXXXXXX', mail);
-            return fetch('https://docs.google.com/forms/d/e/ВАШ_ID/formResponse', {
-              method: 'POST', mode: 'no-cors', body: data
-            });
-          };
-        - mode: 'no-cors' не дає перевірити відповідь, але запис у таблиці з'явиться.
-
-     3) MailerLite (повноцінні розсилки):
-        - у MailerLite створіть групу й вбудовану форму (Forms → Embedded forms),
-          скопіюйте адресу action з її HTML-коду (https://assets.mailerlite.com/jsonp/.../subscribe)
-        - send = function (mail) {
-            var data = new FormData();
-            data.append('fields[email]', mail);
-            return fetch('АДРЕСА_ACTION_З_MAILERLITE', { method: 'POST', body: data })
-              .then(function (r) { if (!r.ok) throw new Error('send failed'); });
-          };
-        - MailerLite сам надсилатиме лист-підтвердження й розсилки.
-  */
+  /* ---------- Підписка на новинки ----------
+     Email іде в ту саму Google Таблицю, що й замовлення (аркуш «Підписка»).
+     Якщо згодом знадобляться розсилки, можна перейти на MailerLite: достатньо замінити функцію send(). */
   function initSubscribe() {
     var box = document.getElementById('subscribe');
     if (!box) return;
@@ -355,9 +357,13 @@
       if (document.activeElement === email) email.blur();
     }, { passive: true });
 
-    // ДЕМО-відправка. Замініть на один із варіантів із коментаря вище.
+    // Email іде в Google Таблицю, на аркуш «Підписка» (див. SHEETS_URL угорі файлу).
     var send = function (mail) {
-      return new Promise(function (resolve) { setTimeout(resolve, 600); });
+      return sendToSheet({
+        type: 'subscribe',
+        email: mail,
+        website: form.elements.website ? form.elements.website.value : ''
+      });
     };
 
     function isEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim()); }

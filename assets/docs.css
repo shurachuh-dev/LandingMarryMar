@@ -107,8 +107,25 @@ li { margin-bottom: 6px; }
 .doc-foot ul { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .doc-foot li { margin: 0; font-size: 14px; }
 .doc-foot a { text-decoration: none; font-weight: 600; }
+/* ---------- Сторінка 404 ---------- */
+.nf-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--tint); }
+.nf { flex: 1; display: flex; align-items: center; text-align: center; }
+.nf .wrap { max-width: 560px; }
+.nf-icon { display: block; margin: 0 auto 20px; color: var(--accent); }
+.nf-code { margin: 0 0 10px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+.nf h1 { margin-bottom: 14px; }
+.nf-text { margin: 0 0 28px; font-size: 17px; }
+.nf-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 0 32px; border-radius: 999px;
+  background: var(--accent); border: 1px solid var(--accent);
+  color: #fff; font-weight: 600; font-size: 15px; text-decoration: none;
+}
+.nf-btn:hover { background: var(--accent-dark); color: #fff; }
+
 @media (max-width: 480px) {
   .doc-top img { height: 38px; }
   main { padding: 32px 0 48px; }
   h2 { font-size: 21px; }
+  .nf-btn { width: 100%; }
 }

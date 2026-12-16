@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сторінку не знайдено | Mary Mar Cake</title>
+  <meta name="robots" content="noindex">
+  <script>
+    /* GitHub Pages показує цю сторінку за будь-якою неіснуючою адресою, навіть «глибокою»
+       (/LandingMarryMar/a/b/c), тому відносні шляхи до стилів і логотипа рахуємо від кореня сайту:
+       на GitHub Pages це /LandingMarryMar/, на localhost — /. */
+    (function () {
+      var m = location.pathname.match(/^\/landingmarrymar\//i);
+      var base = document.createElement('base');
+      base.href = m ? m[0] : '/';
+      document.head.appendChild(base);
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/docs.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <meta name="theme-color" content="#6A1027">
+</head>
+<body class="nf-page">
+<header class="doc-top">
+  <div class="wrap">
+    <a href="./" aria-label="Mary Mar Cake — на головну"><picture><source type="image/webp" srcset="assets/img/logo-marymar.webp"><img src="assets/img/logo-marymar.png" alt="Mary Mar Cake" width="233" height="64"></picture></a>
+  </div>
+</header>
+
+<main class="nf">
+  <div class="wrap">
+    <svg class="nf-icon" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M16 42 L70 26 L84 42 Z"/>
+      <path d="M16 42 V70 H84 V42"/>
+      <path d="M16 52 H84 M16 61 H84" stroke-dasharray="4 5"/>
+      <circle cx="66" cy="19" r="4.5"/>
+      <path d="M68 15 q2 -6 9 -8"/>
+      <path d="M8 76 H92"/>
+    </svg>
+    <p class="nf-code">Помилка 404</p>
+    <h1>Ця сторінка не пропеклася</h1>
+    <p class="nf-text">Схоже, посилання застаріло або в адресі закралася одруківка. Не хвилюйтеся, усі техкарти на місці — повертайтеся на головну.</p>
+    <a class="nf-btn" href="./">На головну</a>
+  </div>
+</main>
+</body>
+</html>
