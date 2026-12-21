@@ -20,7 +20,7 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(data)
     }).then(function (r) { return r.json(); })
-      .then(function (res) { if (!res || !res.ok) throw new Error('save failed'); });
+      .then(function (res) { if (!res || !res.ok) throw new Error('save failed'); return res; });
   }
 
   /* ---------- FAQ: відкритий лише один пункт ---------- */
@@ -146,6 +146,16 @@
     var touchScreen = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     var opener = null;
     var current = null;
+    var pay = document.getElementById('co-pay');
+    var payTitle = document.getElementById('co-pay-title');
+    var paySum = document.getElementById('co-pay-sum');
+    var payNext = document.getElementById('co-pay-next');
+    var totalOld = document.getElementById('co-total-old');
+    var promoInput = document.getElementById('co-promo');
+    var promoBtn = document.getElementById('co-promo-apply');
+    var promoMsg = document.getElementById('co-promo-msg');
+    var promo = { code: '', percent: 0 }; // застосований промокод
+    var visit = 0; // номер відкриття вікна: відповіді для вже закритого вікна ігноруємо
 
     function price(text) { return parseInt(String(text).replace(/\D/g, ''), 10) || 0; }
     function money(n) { return n + ' грн'; }
@@ -181,10 +191,47 @@
     }
 
     function updateTotal() {
-      var sum = current.price;
-      selectedExtras().forEach(function (f) { sum += f.price; });
+      var full = current.price;
+      selectedExtras().forEach(function (f) { full += f.price; });
+      var sum = Math.round(full * (100 - promo.percent) / 100);
+      totalOld.hidden = !promo.percent;
+      totalOld.textContent = money(full);
       totalOut.textContent = money(sum);
       submit.textContent = 'Оплатити ' + money(sum);
+    }
+
+    function promoCode() { return promoInput.value.trim().toUpperCase(); }
+    function promoNote(text, bad) {
+      promoMsg.textContent = text;
+      promoMsg.hidden = !text;
+      promoMsg.classList.toggle('is-bad', !!bad);
+      promoInput.setAttribute('aria-invalid', bad ? 'true' : 'false');
+    }
+    function resetPromo() {
+      promo = { code: '', percent: 0 };
+      promoNote('');
+      updateTotal();
+    }
+
+    // Коди зберігаються у скрипті таблиці (PROMO_CODES), тут лише питаємо, чи код дійсний.
+    function applyPromo() {
+      var code = promoCode();
+      resetPromo();
+      if (!code) return;
+      var v = visit;
+      promoBtn.disabled = submit.disabled = true;
+      promoNote('Перевіряємо…');
+      sendToSheet({ type: 'promo', promo: code }).then(function (res) {
+        if (v !== visit || code !== promoCode()) return;
+        if (!res || !res.valid) { promoNote('Такого промокоду немає', true); return; }
+        promo = { code: code, percent: res.percent };
+        promoNote('Знижка ' + res.percent + '% застосована');
+        updateTotal();
+      }).catch(function () {
+        if (v === visit && code === promoCode()) promoNote('Не вдалося перевірити промокод. Спробуйте ще раз.', true);
+      }).then(function () {
+        if (v === visit) promoBtn.disabled = submit.disabled = false;
+      });
     }
 
     function showError(input, err, show) {
@@ -193,12 +240,17 @@
     }
 
     function open(btn) {
+      visit++;
       opener = btn;
       current = readProduct(btn);
 
       form.reset();
       form.hidden = false;
       success.hidden = true;
+      pay.hidden = true;
+      promo = { code: '', percent: 0 };
+      promoNote('');
+      promoBtn.disabled = false;
       sendErr.hidden = true;
       showError(email, emailErr, false);
       showError(agree, agreeErr, false);
@@ -272,8 +324,16 @@
     // Клік по затемненню (поза вікном) закриває його.
     dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
     dlg.querySelector('.co-close').addEventListener('click', close);
-    dlg.querySelector('.co-done').addEventListener('click', close);
+    success.querySelector('.co-done').addEventListener('click', close);
     extraList.addEventListener('change', updateTotal);
+    promoBtn.addEventListener('click', applyPromo);
+    promoInput.addEventListener('input', function () { if (promo.code || !promoMsg.hidden) resetPromo(); });
+    payNext.addEventListener('click', function () {
+      pay.hidden = true;
+      success.hidden = false;
+      dlg.scrollTop = 0;
+      success.querySelector('.co-title').focus();
+    });
 
     email.addEventListener('input', function () {
       if (email.getAttribute('aria-invalid') === 'true' && isEmail(email.value)) showError(email, emailErr, false);
@@ -284,6 +344,8 @@
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      // Код введено, але не застосовано: спершу перевіряємо, щоб людина побачила нову суму.
+      if (promoCode() !== promo.code) { applyPromo(); return; }
       var okEmail = isEmail(email.value);
       var okAgree = agree.checked;
       showError(email, emailErr, !okEmail);
@@ -296,23 +358,37 @@
       var items = [current].concat(selectedExtras());
       var mail = email.value.trim();
       var sum = items.reduce(function (s, it) { return s + it.price; }, 0);
-      var label = submit.textContent;
+      var v = visit;
       sendErr.hidden = true;
       submit.disabled = true;
-      submit.textContent = 'Обробка оплати…';
+
+      // Вікно оплати: поки що завжди «успішно», щойно скрипт прийняв замовлення.
+      form.hidden = true;
+      pay.hidden = false;
+      pay.classList.add('is-wait');
+      payTitle.textContent = 'Обробляємо оплату…';
+      paySum.textContent = totalOut.textContent;
+      payNext.hidden = true;
+      dlg.scrollTop = 0;
+      payTitle.focus();
 
       sendToSheet({
         type: 'order',
         email: mail,
+        ids: items.map(function (it) { return it.id; }),
         items: items.map(function (it) { return it.name; }).join(', '),
-        total: sum,
+        total: sum, // без знижки: її за промокодом рахує скрипт
+        promo: promo.code,
         website: form.elements.website ? form.elements.website.value : ''
-      }).then(function () {
+      }).then(function (res) {
+        if (v !== visit) return;
         submit.disabled = false;
-        submit.textContent = label;
         var count = current.isPack ? null : items.length;
         var text = success.querySelector('.co-success-text');
-        text.textContent = (count ? 'Ми надіслали ' + plural(count) : 'Ми надіслали ваш набір') + ' на ' + mail + ' (демо).';
+        // res.sent — скрипт справді надіслав лист. Без цього не обіцяємо, що техкарти вже на пошті.
+        text.textContent = res && res.sent
+          ? 'Ми надіслали ' + (count ? plural(count) : 'ваш набір') + ' на ' + mail + '. Якщо листа немає, перевірте «Спам».'
+          : 'Замовлення прийнято, але лист на ' + mail + ' поки не надіслано. Напишіть Марії в Direct, і вона надішле техкарти.';
         var list = success.querySelector('.co-success-list');
         list.innerHTML = '';
         items.forEach(function (it) {
@@ -320,13 +396,16 @@
           li.textContent = it.name;
           list.appendChild(li);
         });
-        form.hidden = true;
-        success.hidden = false;
-        dlg.scrollTop = 0;
-        success.querySelector('.co-title').focus();
+        pay.classList.remove('is-wait');
+        payTitle.textContent = 'Оплата пройшла успішно';
+        if (typeof res.total === 'number') paySum.textContent = money(res.total);
+        payNext.hidden = false;
+        payNext.focus();
       }).catch(function () {
+        if (v !== visit) return;
         submit.disabled = false;
-        submit.textContent = label;
+        pay.hidden = true;
+        form.hidden = false;
         sendErr.hidden = false;
       });
     });
