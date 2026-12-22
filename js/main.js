@@ -23,6 +23,11 @@
       .then(function (res) { if (!res || !res.ok) throw new Error('save failed'); return res; });
   }
 
+  // Подія для Google Analytics (див. js/analytics.js). На localhost лише записується в dataLayer.
+  function track(name, params) {
+    if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
+  }
+
   /* ---------- FAQ: відкритий лише один пункт ---------- */
   function initFaq() {
     var items = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
@@ -357,6 +362,12 @@
       submit.disabled = true;
 
       showPay('wait', 'Готуємо оплату…', totalOut.textContent);
+      track('begin_checkout', {
+        currency: 'UAH',
+        value: price(totalOut.textContent),
+        coupon: promo.code || undefined,
+        items: items.map(function (it) { return { item_id: it.id, item_name: it.name, price: it.price }; })
+      });
 
       sendToSheet({
         type: 'order',
@@ -410,6 +421,13 @@
         payNext.onclick = close;
         return;
       }
+      // Покупка в GA4: номер замовлення не дасть порахувати її двічі.
+      track('purchase', {
+        transaction_id: res.order,
+        currency: 'UAH',
+        value: res.total,
+        items: res.items.map(function (name) { return { item_name: name }; })
+      });
       var count = res.pack ? null : res.items.length;
       var text = success.querySelector('.co-success-text');
       // res.sent — скрипт справді надіслав лист. Без цього не обіцяємо, що техкарти вже на пошті.
@@ -550,6 +568,7 @@
       btn.disabled = true;
       btn.textContent = 'Надсилаємо…';
       send(email.value.trim()).then(function () {
+        track('sign_up', { method: 'email' });
         form.hidden = true;
         done.hidden = false;
         done.focus();
