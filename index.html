@@ -964,6 +964,8 @@ html.modal-open { overflow: hidden; }
 .co-spin { width: 30px; height: 30px; border: 3px solid var(--line-2); border-top-color: var(--accent); border-radius: 50%; animation: co-spin .8s linear infinite; }
 @keyframes co-spin { to { transform: rotate(360deg); } }
 .co-pay.is-wait svg, .co-pay:not(.is-wait) .co-spin { display: none; }
+.co-pay:not(.is-fail) .co-x, .co-pay.is-fail .co-ok { display: none; }
+.co-pay-sum[hidden] { display: none; }
 
 .co-opt { font-weight: 400; color: var(--muted); }
 .co-promo-row { display: flex; gap: 8px; }
@@ -972,7 +974,8 @@ html.modal-open { overflow: hidden; }
 .co-promo-msg { margin-top: 6px; font-size: 13px; color: var(--accent); }
 .co-promo-msg.is-bad { color: #b3261e; }
 .co-promo-msg[hidden], #co-total-old[hidden] { display: none; }
-.co-success-text { color: var(--body); }
+.co-success-text, .co-pay-text { color: var(--body); }
+.co-pay-text[hidden] { display: none; }
 .co-success-list { text-align: left; }
 .co-done { align-self: stretch; justify-content: center; }
 
@@ -1729,13 +1732,15 @@ html.modal-open { overflow: hidden; }
     <p class="co-demo">PDF прийде на email одразу після оплати, перевірте «Спам»</p>
   </form>
 
-  <!-- Вікно оплати. Поки що імітація: сюди пізніше стане платіжний сервіс. -->
+  <!-- Стан оплати: перехід на сторінку monobank і перевірка після повернення. -->
   <div class="co-step co-pay" id="co-pay" hidden>
     <div class="co-check" aria-hidden="true">
       <span class="co-spin"></span>
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      <svg class="co-ok" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      <svg class="co-x" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </div>
     <h2 class="co-title disp" id="co-pay-title" tabindex="-1" role="status"></h2>
+    <p class="co-pay-text" id="co-pay-text" hidden></p>
     <p class="co-pay-sum" id="co-pay-sum"></p>
     <p class="co-demo">Тестовий режим: гроші не списуються</p>
     <button class="btn co-done" type="button" id="co-pay-next">Далі</button>

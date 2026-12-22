@@ -149,6 +149,7 @@
     var pay = document.getElementById('co-pay');
     var payTitle = document.getElementById('co-pay-title');
     var paySum = document.getElementById('co-pay-sum');
+    var payText = document.getElementById('co-pay-text');
     var payNext = document.getElementById('co-pay-next');
     var totalOld = document.getElementById('co-total-old');
     var promoInput = document.getElementById('co-promo');
@@ -328,12 +329,6 @@
     extraList.addEventListener('change', updateTotal);
     promoBtn.addEventListener('click', applyPromo);
     promoInput.addEventListener('input', function () { if (promo.code || !promoMsg.hidden) resetPromo(); });
-    payNext.addEventListener('click', function () {
-      pay.hidden = true;
-      success.hidden = false;
-      dlg.scrollTop = 0;
-      success.querySelector('.co-title').focus();
-    });
 
     email.addEventListener('input', function () {
       if (email.getAttribute('aria-invalid') === 'true' && isEmail(email.value)) showError(email, emailErr, false);
@@ -353,8 +348,7 @@
       if (!okEmail) { email.focus(); return; }
       if (!okAgree) { agree.focus(); return; }
 
-      // Заявка йде в Google Таблицю (див. SHEETS_URL угорі файлу).
-      // Тут пізніше буде виклик платіжного сервісу.
+      // Заявка йде в Google Таблицю (див. SHEETS_URL угорі файлу), скрипт створює рахунок monobank.
       var items = [current].concat(selectedExtras());
       var mail = email.value.trim();
       var sum = items.reduce(function (s, it) { return s + it.price; }, 0);
@@ -362,45 +356,27 @@
       sendErr.hidden = true;
       submit.disabled = true;
 
-      // Вікно оплати: поки що завжди «успішно», щойно скрипт прийняв замовлення.
-      form.hidden = true;
-      pay.hidden = false;
-      pay.classList.add('is-wait');
-      payTitle.textContent = 'Обробляємо оплату…';
-      paySum.textContent = totalOut.textContent;
-      payNext.hidden = true;
-      dlg.scrollTop = 0;
-      payTitle.focus();
+      showPay('wait', 'Готуємо оплату…', totalOut.textContent);
 
       sendToSheet({
         type: 'order',
         email: mail,
         ids: items.map(function (it) { return it.id; }),
         items: items.map(function (it) { return it.name; }).join(', '),
-        total: sum, // без знижки: її за промокодом рахує скрипт
+        total: sum, // лише для довідки: суму зі знижкою рахує скрипт
         promo: promo.code,
         website: form.elements.website ? form.elements.website.value : ''
       }).then(function (res) {
         if (v !== visit) return;
-        submit.disabled = false;
-        var count = current.isPack ? null : items.length;
-        var text = success.querySelector('.co-success-text');
-        // res.sent — скрипт справді надіслав лист. Без цього не обіцяємо, що техкарти вже на пошті.
-        text.textContent = res && res.sent
-          ? 'Ми надіслали ' + (count ? plural(count) : 'ваш набір') + ' на ' + mail + '. Якщо листа немає, перевірте «Спам».'
-          : 'Замовлення прийнято, але лист на ' + mail + ' поки не надіслано. Напишіть Марії в Direct, і вона надішле техкарти.';
-        var list = success.querySelector('.co-success-list');
-        list.innerHTML = '';
-        items.forEach(function (it) {
-          var li = document.createElement('li');
-          li.textContent = it.name;
-          list.appendChild(li);
-        });
-        pay.classList.remove('is-wait');
-        payTitle.textContent = 'Оплата пройшла успішно';
-        if (typeof res.total === 'number') paySum.textContent = money(res.total);
-        payNext.hidden = false;
-        payNext.focus();
+        if (res.pageUrl) {
+          // Сторінка оплати monobank. Після оплати monobank поверне людину сюди з ?order=номер.
+          payTitle.textContent = 'Переходимо на сторінку оплати…';
+          location.href = res.pageUrl;
+          return;
+        }
+        // Промокод на 100%: платити нічого, техкарти вже надіслано.
+        res.email = mail;
+        showResult(res);
       }).catch(function () {
         if (v !== visit) return;
         submit.disabled = false;
@@ -410,8 +386,113 @@
       });
     });
 
+    // Екран оплати: state — 'wait' (крутиться), 'ok' або 'fail'.
+    function showPay(state, text, sum) {
+      form.hidden = true;
+      success.hidden = true;
+      pay.hidden = false;
+      pay.classList.toggle('is-wait', state === 'wait');
+      pay.classList.toggle('is-fail', state === 'fail');
+      payTitle.textContent = text;
+      paySum.textContent = sum || '';
+      paySum.hidden = !sum;
+      payText.hidden = true;
+      payNext.hidden = state === 'wait';
+      dlg.scrollTop = 0;
+      payTitle.focus();
+    }
+
+    // Підсумок замовлення від скрипта: оплачено → «Дякуємо», не пройшла → «Спробуйте ще раз».
+    function showResult(res) {
+      if (res.state !== 'paid') {
+        showPay('fail', 'Оплата не пройшла', money(res.total));
+        payNext.textContent = 'Спробувати ще раз';
+        payNext.onclick = close;
+        return;
+      }
+      var count = res.pack ? null : res.items.length;
+      var text = success.querySelector('.co-success-text');
+      // res.sent — скрипт справді надіслав лист. Без цього не обіцяємо, що техкарти вже на пошті.
+      text.textContent = res.sent
+        ? 'Ми надіслали ' + (count ? plural(count) : 'ваш набір') + ' на ' + res.email + '. Якщо листа немає, перевірте «Спам».'
+        : 'Оплату отримано, але лист на ' + res.email + ' поки не надіслано. Напишіть Марії в Direct, і вона надішле техкарти.';
+      var list = success.querySelector('.co-success-list');
+      list.innerHTML = '';
+      res.items.forEach(function (name) {
+        var li = document.createElement('li');
+        li.textContent = name;
+        list.appendChild(li);
+      });
+      if (res.total > 0) {
+        showPay('ok', 'Оплата пройшла успішно', money(res.total));
+        payNext.textContent = 'Далі';
+        payNext.onclick = function () {
+          pay.hidden = true;
+          success.hidden = false;
+          dlg.scrollTop = 0;
+          success.querySelector('.co-title').focus();
+        };
+        payNext.focus();
+      } else {
+        pay.hidden = true;
+        form.hidden = true;
+        success.hidden = false;
+        dlg.scrollTop = 0;
+        success.querySelector('.co-title').focus();
+      }
+    }
+
+    // Повернення зі сторінки оплати monobank: адреса сайту з ?order=номер.
+    // Питаємо скрипт про стан; monobank може повідомити про оплату із запізненням, тож питаємо кілька разів.
+    function resumeOrder() {
+      var params = new URLSearchParams(location.search);
+      var order = params.get('order');
+      if (!order) return;
+      params.delete('order');
+      var rest = params.toString();
+      history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+
+      visit++;
+      var v = visit;
+      opener = null;
+      document.documentElement.classList.add('modal-open');
+      dlg.showModal();
+      showPay('wait', 'Перевіряємо оплату…');
+
+      var tries = 0;
+      (function ask() {
+        sendToSheet({ type: 'status', order: order }).then(function (res) {
+          if (v !== visit) return;
+          if (res.state === 'wait' && ++tries < 8) { setTimeout(ask, 2500); return; }
+          if (res.state === 'wait') {
+            showPay('fail', 'Оплата ще обробляється', money(res.total));
+            payText.textContent = 'Щойно вона пройде, техкарти прийдуть на ' + res.email + '.';
+            payText.hidden = false;
+            payNext.textContent = 'Зрозуміло';
+            payNext.onclick = close;
+            return;
+          }
+          showResult(res);
+        }).catch(function () {
+          if (v !== visit) return;
+          if (++tries < 4) { setTimeout(ask, 2500); return; }
+          showPay('fail', 'Не вдалося перевірити оплату');
+          payText.textContent = 'Якщо гроші списано, техкарти прийдуть на email. Або напишіть Марії в Direct @marymar.cake.';
+          payText.hidden = false;
+          payNext.textContent = 'Зрозуміло';
+          payNext.onclick = close;
+        });
+      })();
+    }
+
     document.querySelectorAll('[data-buy]').forEach(function (btn) {
       btn.addEventListener('click', function () { open(btn); });
+    });
+    resumeOrder();
+
+    // Кнопка «Назад» зі сторінки оплати: браузер відновлює сторінку з вікном «Переходимо…» — закриваємо його.
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted && dlg.open && !pay.hidden && pay.classList.contains('is-wait')) close();
     });
   }
 
